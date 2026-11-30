@@ -159,6 +159,8 @@ section.details, section.home, section.about, section.press { padding-block: var
 .price-block { padding-top: var(--row); border-top: 1px solid var(--rule); }
 .price-block + .cartrow { margin-top: calc(var(--s3) - var(--s5)); }
 .price-line .amt { font-size: var(--t-item); }
+/* sale: Shopify's compare-at price, crossed out before the price */
+.amt .was, .bb-price .was { color: var(--ink-2); margin-right: .5em; }
 .cartrow + .preorder { margin-top: calc(var(--s3) - var(--s5)); }
 .preorder { display: flex; align-items: center; font-size: var(--t-meta); }
 .preorder::before { background: var(--cord); }
@@ -477,7 +479,7 @@ body.lb-open { overflow: hidden; }
 
         <div class="price-block">
           <div class="price-line">
-            <span class="amt num" id="price">$350 CAD</span>
+            <span class="amt num" id="price"><s class="was">$350 CAD</s>$300 CAD</span>
           </div>
         </div>
         <div class="cartrow">
@@ -521,7 +523,7 @@ body.lb-open { overflow: hidden; }
         <details id="shipping">
           <summary>Shipping and returns</summary>
           <div class="body">
-            <p>Touch Point is $350 CAD. Outside Canada it's shown in your local currency.</p>
+            <p>Touch Point is $300 CAD, down from $350. Outside Canada it's shown in your local currency.</p>
             <p>Shipping is calculated at checkout. In Canada, taxes are added at checkout too.</p>
             <p>In the United States, the price includes import duties, so there's nothing more to pay on delivery.</p>
             <p>Elsewhere outside Canada, import duties and taxes aren't included and are paid by you. Your carrier may collect them on delivery.</p>
@@ -637,7 +639,7 @@ body.lb-open { overflow: hidden; }
 </div>
 
 <div class="buybar" id="buybar" aria-hidden="true" inert>
-  <div class="bb-info"><span class="bb-name">Touch Point Sconce</span><span class="bb-price num" id="bbPrice">$350 CAD</span></div>
+  <div class="bb-info"><span class="bb-name">Touch Point Sconce</span><span class="bb-price num" id="bbPrice"><s class="was">$350 CAD</s>$300 CAD</span></div>
   <button class="add bb-add" id="bbAdd" type="button" tabindex="-1">Add to cart</button>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -987,9 +989,15 @@ body.lb-open { overflow: hidden; }
   let country = fromHash() || detectCountry(), variantId = null, buyable = false;
   window.addEventListener("hashchange", () => { const h = fromHash(); if (h && h !== country) { country = h; loadPrice(); } });
 
-  const FALLBACK = { CA: ["350", "CAD"] };
-  function showPrice(amount, cur) {
-    $("price").textContent = fmt(amount, cur);
+  const FALLBACK = { CA: ["300", "CAD", "350"] };
+  /* compare: Shopify's compare-at price; when it's above the price, it shows crossed out before it */
+  function showPrice(amount, cur, compare) {
+    const el = $("price");
+    el.textContent = fmt(amount, cur);
+    if (compare && Number(compare) > Number(amount)) {
+      const was = document.createElement("s"); was.className = "was"; was.textContent = fmt(compare, cur);
+      el.prepend(was);
+    }
     $("price").dataset.amount = amount; $("price").dataset.currency = cur;
   }
   let viewSent = false;
@@ -999,17 +1007,17 @@ body.lb-open { overflow: hidden; }
     $("addBtn").textContent = label || (ok ? "Add to cart" : "Available soon");
   }
   const PRODUCT_Q = `query P($h: String!, $c: CountryCode) @inContext(country: $c) {
-    product(handle: $h) { availableForSale variants(first: 1) { nodes { id availableForSale price { amount currencyCode } } } } }`;
+    product(handle: $h) { availableForSale variants(first: 1) { nodes { id availableForSale price { amount currencyCode } compareAtPrice { amount } } } } }`;
   async function loadPrice() {
     const fb = FALLBACK[country] || FALLBACK.CA;
-    if (!$("price").dataset.live) showPrice(fb[0], fb[1]);
+    if (!$("price").dataset.live) showPrice(fb[0], fb[1], fb[2]);
     try {
       const d = await sf(PRODUCT_Q, { h: HANDLE, c: country });
       const v = d.product && d.product.variants.nodes[0];
       if (!v) { setBuyable(false); return; }
       variantId = v.id;
       $("price").dataset.live = "1";
-      showPrice(v.price.amount, v.price.currencyCode);
+      showPrice(v.price.amount, v.price.currencyCode, v.compareAtPrice && v.compareAtPrice.amount);
       setBuyable(!!v.availableForSale);
       if (cart) renderCart(); // the cart may have loaded first; the pair offer needs the variant id
       if (!viewSent) {
@@ -1291,7 +1299,7 @@ body.lb-open { overflow: hidden; }
     const bar = $("buybar"), bbAdd = $("bbAdd"), bbPrice = $("bbPrice"), main = $("addBtn"), price = $("price");
     if (!bar || !main || !("IntersectionObserver" in window)) return;
     const narrow = window.matchMedia("(max-width: 959px)");
-    const sync = () => { bbPrice.textContent = price.textContent; bbAdd.textContent = main.textContent; bbAdd.disabled = main.disabled; };
+    const sync = () => { bbPrice.replaceChildren(...[...price.childNodes].map(n => n.cloneNode(true))); bbAdd.textContent = main.textContent; bbAdd.disabled = main.disabled; };
     sync();
     new MutationObserver(sync).observe(price, { childList: true, characterData: true, subtree: true });
     new MutationObserver(sync).observe(main, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
