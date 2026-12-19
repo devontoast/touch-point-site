@@ -443,6 +443,10 @@ body.lb-open { overflow: hidden; }
 </head>
 <body class="has-promo">
 <div class="promo" role="region" aria-label="Holiday sale"><span>$50 off for the holidays.</span><span>Shipping by February 18th</span></div>
+<script>
+  /* Holiday banner comes down on its own at the end of Dec 27, 2026 (Toronto time). Delete this block, the .promo div and the has-promo class once it has passed. */
+  if (Date.now() >= Date.parse('2026-12-28T00:00:00-05:00')) { document.querySelector('.promo').remove(); document.body.classList.remove('has-promo'); }
+</script>
 
 
 <section class="hero" id="top" aria-label="Touch Point film">
