@@ -114,19 +114,6 @@ p { margin: 0; }
 .sound-btn[aria-pressed="true"] .mute { display: none; }
 @media (max-width: 760px) { .hero-copy { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- promo banner (holiday sale) ----------
-   Sticks to the top of the window. --promo-h is its height: the hero shortens by it so the film still fills
-   the first screen, and the cart button, sticky buy column and anchor jumps clear it.
-   To take it down, delete the .promo element and the has-promo class on <body>. */
-body.has-promo { --promo-h: 36px; scroll-padding-top: var(--promo-h); }
-.promo { position: sticky; top: 0; z-index: 21; height: var(--promo-h); padding-top: env(safe-area-inset-top, 0px); box-sizing: content-box; display: flex; align-items: center; justify-content: center; gap: 0 .6em; background: var(--ink); color: var(--white); font: 400 var(--t-meta)/1.3 var(--f-text); text-transform: uppercase; letter-spacing: .08em; text-align: center; }
-.has-promo .hero { height: min(calc(100svh - var(--promo-h)), 177.78vw); }
-.has-promo .cart-fab { top: calc(var(--promo-h) + var(--s4) + env(safe-area-inset-top, 0px)); }
-@media (max-width: 600px) {
-  body.has-promo { --promo-h: 44px; }
-  .promo { flex-direction: column; justify-content: center; line-height: 1.35; }
-}
-
 /* ---------- section frame: label column + content ---------- */
 section.details, section.home, section.about, section.press { padding-block: var(--s5) var(--s9); }
 .frame { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4) var(--s7); }
@@ -165,7 +152,7 @@ section.details, section.home, section.about, section.press { padding-block: var
 }
 
 .buy { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
-@media (min-width: 960px) { .buy { position: sticky; top: calc(var(--s6) + var(--promo-h, 0px) + env(safe-area-inset-top, 0px)); } }
+@media (min-width: 960px) { .buy { position: sticky; top: calc(var(--s6) + env(safe-area-inset-top, 0px)); } }
 .buy .how { margin: calc(var(--s3) - var(--s5)) 0 0; font-size: var(--t-item); line-height: 1.45; max-width: 36ch; }
 .buy h2 { margin: 0; font: 400 var(--t-head)/1.15 var(--f-text); letter-spacing: -.01em; }
 /* The price sits right above Add to cart, under one rule that separates it from the description. */
@@ -441,12 +428,7 @@ body.lb-open { overflow: hidden; }
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
-<body class="has-promo">
-<div class="promo" role="region" aria-label="Holiday sale"><span>$50 off for the holidays.</span><span>Shipping by February 18th</span></div>
-<script>
-  /* Holiday banner comes down on its own at the end of Dec 27, 2026 (Toronto time). Delete this block, the .promo div and the has-promo class once it has passed. */
-  if (Date.now() >= Date.parse('2026-12-28T00:00:00-05:00')) { document.querySelector('.promo').remove(); document.body.classList.remove('has-promo'); }
-</script>
+<body>
 
 
 <section class="hero" id="top" aria-label="Touch Point film">
@@ -497,7 +479,7 @@ body.lb-open { overflow: hidden; }
 
         <div class="price-block">
           <div class="price-line">
-            <span class="amt num" id="price"><s class="was">$350 CAD</s>$300 CAD</span>
+            <span class="amt num" id="price">$350 CAD</span>
           </div>
         </div>
         <div class="cartrow">
@@ -541,7 +523,7 @@ body.lb-open { overflow: hidden; }
         <details id="shipping">
           <summary>Shipping and returns</summary>
           <div class="body">
-            <p>Touch Point is $300 CAD, down from $350. Outside Canada it's shown in your local currency.</p>
+            <p>Touch Point is $350 CAD. Outside Canada it's shown in your local currency.</p>
             <p>Shipping is calculated at checkout. In Canada, taxes are added at checkout too.</p>
             <p>In the United States, the price includes import duties, so there's nothing more to pay on delivery.</p>
             <p>Elsewhere outside Canada, import duties and taxes aren't included and are paid by you. Your carrier may collect them on delivery.</p>
@@ -657,7 +639,7 @@ body.lb-open { overflow: hidden; }
 </div>
 
 <div class="buybar" id="buybar" aria-hidden="true" inert>
-  <div class="bb-info"><span class="bb-name">Touch Point Sconce</span><span class="bb-price num" id="bbPrice"><s class="was">$350 CAD</s>$300 CAD</span></div>
+  <div class="bb-info"><span class="bb-name">Touch Point Sconce</span><span class="bb-price num" id="bbPrice">$350 CAD</span></div>
   <button class="add bb-add" id="bbAdd" type="button" tabindex="-1">Add to cart</button>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -1007,7 +989,7 @@ body.lb-open { overflow: hidden; }
   let country = fromHash() || detectCountry(), variantId = null, buyable = false;
   window.addEventListener("hashchange", () => { const h = fromHash(); if (h && h !== country) { country = h; loadPrice(); } });
 
-  const FALLBACK = { CA: ["300", "CAD", "350"] };
+  const FALLBACK = { CA: ["350", "CAD"] };
   /* compare: Shopify's compare-at price; when it's above the price, it shows crossed out before it */
   function showPrice(amount, cur, compare) {
     const el = $("price");
